@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Duels</title>
+<meta name="theme-color" content="#0c0b0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Duels">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href='data:application/manifest+json,{"name":"Duels","short_name":"Duels","display":"standalone","background_color":"%230c0b0f","theme_color":"%230c0b0f","icons":[{"src":"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 192 192%27%3E%3Crect width=%27192%27 height=%27192%27 fill=%27%230c0b0f%27/%3E%3Ctext x=%2796%27 y=%27128%27 font-size=%27104%27 text-anchor=%27middle%27 fill=%27%238b5cf6%27 font-family=%27sans-serif%27%3E%E2%9A%94%3C/text%3E%3C/svg%3E","sizes":"any","type":"image/svg+xml"}]}'>
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' fill='%230c0b0f'/%3E%3Ctext x='96' y='128' font-size='104' text-anchor='middle' fill='%238b5cf6' font-family='sans-serif'%3E%E2%9A%94%3C/text%3E%3C/svg%3E">
+<style>
+  :root{--bg:#0c0b0f;--fg:#f4f2f7;--muted:#8b8794;--card:#16141b;--border:#2a2733;--input:#1d1a24;--primary:#8b5cf6;--success:#22c55e;--error:#ef4444}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--fg);font-family:Inter,system-ui,-apple-system,sans-serif;overscroll-behavior:none}
+  .wrap{max-width:420px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom))}
+  .head{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--muted)}
+  .head .name{color:var(--fg);font-weight:600;font-size:13px}
+  .head b{color:var(--fg);font-weight:600}
+  .scorewrap{display:flex;align-items:baseline;gap:10px;margin:6px 0 14px}
+  .score{font-size:72px;font-weight:700;line-height:.95;font-variant-numeric:tabular-nums}
+  .scorelabel{font-size:12px;color:var(--muted)}
+  .stage{min-height:200px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px}
+  .kicker{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+  .big{font-size:24px;font-weight:600;line-height:1.15}
+  .sub{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.4}
+  .tag{display:inline-block;font-size:11px;padding:3px 8px;border-radius:99px;border:1px solid var(--border);color:var(--muted);margin-top:10px}
+  button{font-family:inherit;border:none;border-radius:12px;font-size:17px;font-weight:600;cursor:pointer;min-height:62px;width:100%;color:var(--fg);background:var(--input);transition:transform .06s}
+  button:active{transform:scale(.985)}
+  .roll{background:var(--primary);color:#fff;font-size:19px;min-height:76px}
+  .row{display:flex;gap:8px}.row button{font-size:15px}
+  .win{background:var(--success);color:#fff}
+  .loss{background:var(--error);color:#fff}
+  .draw{background:var(--input)}
+  .near{background:#f59e0b;color:#1a1200}
+  .clean{background:var(--input);border:1px solid var(--border)}
+  .ghost{background:transparent;color:var(--muted);border:1px solid var(--border);font-size:13px;min-height:44px}
+  .flash{font-size:15px;font-weight:600;text-align:center;line-height:1.35}
+  .flash .pts{display:block;font-size:34px;font-variant-numeric:tabular-nums;margin-bottom:2px}
+  #overlay .card{border-color:#f59e0b;margin-bottom:10px}
+  #overlay .kicker{color:#f59e0b}
+  .foot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:11px;color:var(--muted)}
+  .reset{width:auto;min-height:0;padding:4px 10px;font-size:11px;font-weight:500;background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:99px}
+  .ledger{font-family:ui-monospace,Menlo,monospace;font-size:11px;line-height:1.6;color:var(--muted);max-height:190px;overflow:auto;border-top:1px solid var(--border);padding-top:8px;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head"><span class="name">Branko69</span><span>duel <b id="dn">0</b>/<b id="dt">10</b> &middot; target <b id="tg">15</b></span></div>
+  <div class="scorewrap"><div class="score" id="score">0</div><div class="scorelabel">points</div></div>
+  <div id="overlay"></div>
+  <div class="stage" id="stage"></div>
+  <div class="foot"><span id="hint"></span><button class="reset" id="reset">reset</button></div>
+</div>
+<script>
+(function(){
+  var KEY='pmx_scorer_v1';
+  var POOLS=[{n:'Everyday objects',f:'length'},{n:'Everyday objects',f:'length'},{n:'Random member',f:'volume'},{n:'Random member',f:'volume'},{n:'Pornstar, tip to tip',f:'length'},{n:'Pornstar, tip to tip',f:'length'}];
+  var FORFEITS=[
+    {at:5,t:'Tagline duty',d:'Change your profile tagline to a line about this session. 24 hours.'},
+    {at:10,t:'Public receipt',d:'Post the comparison link in the forum.'},
+    {at:15,t:'Write it up',d:'Post the loss in prose. Detail what was measured and who won.'},
+    {at:20,t:'Surrender the picks',d:'Your husband chooses your next three opponents.'},
+    {at:25,t:'Declare down',d:'Reset and set your profile 0.5 cm under your real size for a week.'}
+  ];
+  var S; function fresh(){return{score:0,duels:0,target:15,blockTarget:10,state:'idle',round:null,pred:null,ledger:[],fired:[],overlay:null,note:''};}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+  function load(){try{var r=localStorage.getItem(KEY);return r?JSON.parse(r):null}catch(e){return null}}
+  function d6(){var a=new Uint8Array(1);crypto.getRandomValues(a);return a[0]%6}
+  var el=function(i){return document.getElementById(i)};
+  S=load()||fresh(); if(S.state==='flash')S.state='idle';
+  function paint(){
+    el('dn').textContent=S.duels; el('dt').textContent=S.blockTarget; el('tg').textContent=S.target; el('score').textContent=S.score;
+    var nx=FORFEITS.filter(function(f){return S.fired.indexOf(f.at)<0})[0];
+    el('hint').textContent=nx?'next forfeit at '+nx.at:'all forfeits served';
+    el('overlay').innerHTML=S.overlay?('<div class="card"><div class="kicker">Forfeit '+S.overlay.at+' pts</div><div class="big">'+S.overlay.t+'</div><div class="sub">'+S.overlay.d+'</div><button class="ghost" id="okf" style="margin-top:12px">served</button></div>'):'';
+    var okf=el('okf'); if(okf)okf.onclick=function(){S.overlay=null;save();paint()};
+    var st=el('stage');
+    if(S.state==='idle'){
+      st.innerHTML='<button class="roll" id="roll">Roll the round</button><div class="sub" style="text-align:center">no picking your opponent</div>';
+      el('roll').onclick=doRoll;
+    } else if(S.state==='rolled'){
+      st.innerHTML='<div class="card"><div class="kicker">Round '+(S.duels+1)+'</div><div class="big">'+S.round.n+'</div><span class="tag">'+S.round.f+' round</span></div><div class="kicker" style="margin:4px 0 -2px">call it before you look</div><div class="row"><button class="win" data-p="WIN">Win</button><button class="draw" data-p="DRAW">Draw</button><button class="loss" data-p="LOSS">Loss</button></div>';
+      Array.prototype.forEach.call(st.querySelectorAll('[data-p]'),function(b){b.onclick=function(){S.pred=b.dataset.p;S.state='predicted';save();paint()}});
+    } else if(S.state==='predicted'){
+      st.innerHTML='<div class="card"><div class="kicker">'+S.round.n+' &middot; '+S.round.f+'</div><div class="big">You called '+S.pred.toLowerCase()+'.</div><div class="sub">Now run it. Log the real result.</div></div><div class="row"><button class="win" data-r="WIN">Win</button><button class="draw" data-r="DRAW">Draw</button><button class="loss" data-r="LOSS">Loss</button></div>';
+      Array.prototype.forEach.call(st.querySelectorAll('[data-r]'),function(b){b.onclick=function(){log(b.dataset.r,null)}});
+    } else if(S.state==='nearmiss'){
+      st.innerHTML='<div class="kicker" style="text-align:center">near-miss? within 5&ndash;10% over you?</div><button class="near" id="nm">Near-miss &middot; +3</button><button class="clean" id="cl">Clean loss &middot; +1</button>';
+      el('nm').onclick=function(){log('LOSS','NEAR')}; el('cl').onclick=function(){log('LOSS','CLEAN')};
+    } else if(S.state==='flash'){
+      st.innerHTML='<div class="flash">'+S.note+'</div><button class="roll" id="next">Next duel</button>';
+      el('next').onclick=function(){S.state='idle';S.round=null;S.pred=null;save();paint()};
+    } else if(S.state==='checkpoint'){
+      var clear=S.score>=S.target;
+      st.innerHTML='<div class="card"><div class="kicker">Checkpoint &middot; '+S.blockTarget+' duels</div><div class="big">'+S.score+' / '+S.target+'</div><div class="sub">'+(clear?'Cleared. Stop with honour, or keep going.':'Short. Another 10 duels, target rises by 15.')+'</div></div>'+(clear?'<button class="roll" id="stop">Finish session</button><button class="ghost" id="more">10 more duels</button>':'<button class="roll" id="more">10 more duels</button>');
+      if(el('stop'))el('stop').onclick=function(){S.state='done';save();paint()};
+      el('more').onclick=function(){S.blockTarget+=10;S.target+=15;S.state='idle';save();paint()};
+    } else if(S.state==='done'){
+      st.innerHTML='<div class="card"><div class="kicker">Session complete</div><div class="big">'+S.score+' points over '+S.duels+' duels</div><div class="sub">Ledger below.</div></div><button class="roll" id="copy">Copy ledger</button><button class="ghost" id="again">New session</button>';
+      el('copy').onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText(S.ledger.join('\n'));el('copy').textContent='Copied'};
+      el('again').onclick=function(){S=fresh();save();paint()};
+    }
+    if(S.ledger.length)st.innerHTML+='<div class="ledger">'+S.ledger.slice().reverse().join('<br>')+'</div>';
+  }
+  function doRoll(){S.round=POOLS[d6()];S.state='rolled';save();paint()}
+  function log(result,near){
+    if(result==='LOSS'&&!near){S.state='nearmiss';save();paint();return}
+    var d=0,notes=[];
+    if(result==='WIN'){d-=1;notes.push('win')}
+    if(result==='DRAW'){d+=1;notes.push('draw')}
+    if(result==='LOSS'){d+=(near==='NEAR'?3:1);notes.push(near==='NEAR'?'NEAR-MISS loss':'loss')}
+    if(S.pred===result&&result!=='WIN'){d+=2;notes.push('called it +2')}
+    if(S.pred==='WIN'&&result==='LOSS'){d+=2;notes.push('called a win, reality check +2')}
+    S.score+=d;S.duels++;
+    S.ledger.push('Duel '+S.duels+' \u00b7 '+S.round.n+' \u00b7 '+S.round.f+' \u00b7 called '+S.pred+' \u00b7 '+notes.join(', ')+' \u00b7 '+(d>=0?'+':'')+d);
+    FORFEITS.forEach(function(f){if(S.score>=f.at&&S.fired.indexOf(f.at)<0){S.fired.push(f.at);S.overlay=f}});
+    S.note=(d>0?'<span class="pts" style="color:var(--success)">+'+d+'</span>':d<0?'<span class="pts" style="color:var(--error)">'+d+'</span>':'<span class="pts">0</span>')+notes.join(' &middot; ');
+    S.state=(S.duels>=S.blockTarget)?'checkpoint':'flash';S.pred=null;save();paint();
+  }
+  el('reset').onclick=function(){if(confirm('Reset the whole session?')){S=fresh();save();paint()}};
+  paint();
+})();
+</script>
+</body>
+</html>
